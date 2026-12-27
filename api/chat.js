@@ -28,16 +28,30 @@ export async function POST(request) {
   }));
   const images = Array.isArray(body.images) ? body.images.slice(0, 4) : [];
   for (const data of images) contents.at(-1).parts.push({ inlineData: { mimeType: 'image/jpeg', data: String(data) } });
-  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: rules(body.lang === 'Bangla' ? 'Bangla' : 'English') }] }, contents }),
-    signal: request.signal,
-  });
-  if (!res.ok) {
-    console.error('Gemini error', res.status, await res.text());
-    return fail(res.status === 429 ? 429 : 502, res.status === 429 ? 'limit' : 'ai_' + res.status);
+  // Try the main model first, then lighter ones if it is busy or slow.
+  const models = [...new Set([process.env.GEMINI_MODEL || 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'])];
+  const payload = JSON.stringify({ systemInstruction: { parts: [{ text: rules(body.lang === 'Bangla' ? 'Bangla' : 'English') }] }, contents });
+  let res, error = 'ai_timeout';
+  for (const model of models) {
+    const slow = new AbortController();
+    const timer = setTimeout(() => slow.abort(), 17000);
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': key.trim() },
+        body: payload,
+        signal: slow.signal,
+      });
+    } catch { console.error('Gemini timeout', model); error = 'ai_timeout'; continue; }
+    finally { clearTimeout(timer); }
+    if (res.ok) break;
+    const detail = await res.text();
+    console.error('Gemini error', model, res.status, detail);
+    let reason = '';
+    try { reason = JSON.parse(detail).error.message.slice(0, 160); } catch {}
+    error = res.status === 429 ? 'limit' : `ai_${res.status}: ${reason}`;
+    if (res.status === 400 || res.status === 401 || res.status === 403) break;
   }
+  if (!res?.ok) return fail(error === 'limit' ? 429 : 502, error);
   return new Response(res.body, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store' } });
 }
