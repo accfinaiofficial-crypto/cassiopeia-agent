@@ -28,18 +28,25 @@ export async function POST(request) {
   }));
   const images = Array.isArray(body.images) ? body.images.slice(0, 4) : [];
   for (const data of images) contents.at(-1).parts.push({ inlineData: { mimeType: 'image/jpeg', data: String(data) } });
-  // Try the main model first, then lighter ones if it is busy or slow.
-  const models = [...new Set([process.env.GEMINI_MODEL || 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'])];
-  const payload = JSON.stringify({ systemInstruction: { parts: [{ text: rules(body.lang === 'Bangla' ? 'Bangla' : 'English') }] }, contents });
-  let res, error = 'ai_timeout';
-  for (const model of models) {
+  // Fast: light model first. Accurate: stronger model first, and it may run code to check calculations.
+  const accurate = body.mode === 'accurate';
+  const main = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  const lite = 'gemini-3.5-flash-lite';
+  const models = [...new Set(accurate ? [main, lite, 'gemini-flash-lite-latest'] : [lite, 'gemini-flash-lite-latest', main])];
+  const system = { parts: [{ text: rules(body.lang === 'Bangla' ? 'Bangla' : 'English') }] };
+  let res, error = 'ai_timeout', useCode = accurate;
+  const end = Date.now() + 55000;
+  for (let i = 0; i < models.length; i++) {
+    const model = models[i];
+    const left = Math.min(i === 0 ? 30000 : 15000, end - Date.now());
+    if (left < 3000) break;
     const slow = new AbortController();
-    const timer = setTimeout(() => slow.abort(), 17000);
+    const timer = setTimeout(() => slow.abort(), left);
     try {
       res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': key.trim() },
-        body: payload,
+        body: JSON.stringify({ systemInstruction: system, contents, ...(useCode && { tools: [{ codeExecution: {} }] }) }),
         signal: slow.signal,
       });
     } catch { console.error('Gemini timeout', model); error = 'ai_timeout'; continue; }
@@ -50,6 +57,7 @@ export async function POST(request) {
     let reason = '';
     try { reason = JSON.parse(detail).error.message.slice(0, 160); } catch {}
     error = res.status === 429 ? 'limit' : `ai_${res.status}: ${reason}`;
+    if (useCode && (res.status === 400 || res.status === 429)) { useCode = false; i--; continue; }
     if (res.status === 400 || res.status === 401 || res.status === 403) break;
   }
   if (!res?.ok) return fail(error === 'limit' ? 429 : 502, error);
