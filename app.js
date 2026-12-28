@@ -86,7 +86,7 @@ function render(){
   const t=el('div','tools');t.append(btn('✎ Edit question',()=>{if(ctrl)return;editAt=i;$('q').value=m.content;$('q').focus();status('Editing. Sending replaces this question and later answers.'+(m.file?' Attach the file again if needed.':''))}));
   w.append(t);c.append(w);
  });
- c.scrollTop=c.scrollHeight;
+ c.scrollTop=log.length?c.scrollHeight:0;
 }
 function answer(text){
  const w=el('div','msg'),a=el('div','ans');md(a,text);const t=el('div','tools');
