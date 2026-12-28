@@ -33,21 +33,52 @@ textarea{width:100%;background:transparent;border:0;color:var(--fg);font:inherit
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #chip{font-size:.8rem;color:var(--b);padding:0 8px}#status{font-size:.8rem;color:var(--mut);min-height:1.3em;padding:2px 6px}
 footer{text-align:center;font-size:.75rem;color:var(--mut);padding:2px 0 8px}footer b{color:var(--fg)}
-@media(max-width:520px){header small{display:none}}
+@media(max-width:520px){header small{display:none}header{gap:6px}header h1{font-size:.95rem}header img{display:none}header button,header select{padding:6px 8px}}
+#find{font:inherit;font-size:16px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;width:100%}
+.none{color:var(--mut)}#shade{position:fixed;inset:0;z-index:4;background:#0008}
+/* sidebar, logo, glow */
+.shell{display:flex;height:100dvh;position:relative}.app{flex:1;min-width:0;height:100%}
+#side{width:270px;flex:none;display:flex;flex-direction:column;gap:8px;padding:12px;border-right:1px solid var(--line);background:#0b0f28e8;backdrop-filter:blur(14px);z-index:5}
+#list{overflow-y:auto;flex:1;min-height:0}.item{display:flex;gap:4px;margin:4px 0}
+.item>button{border-color:transparent;background:transparent}.item .name{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item.on>.name{background:linear-gradient(120deg,#7c6bff44,#35c6ff22);border-color:var(--line)}
+.menu{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}.menu button{font-size:.75rem;padding:3px 9px}
+.priv{font-size:.72rem;color:var(--mut);margin:0}
+#menu{display:none}
+@media(max-width:820px){#side{position:fixed;inset:0 auto 0 0;width:min(290px,85vw);transform:translateX(-105%);visibility:hidden}#side.open{transform:none;visibility:visible}#menu{display:block}header h1{font-size:1rem}header{gap:6px}header select,header button{padding:5px 7px;font-size:.85rem}header svg.logo{display:none}}
+.logo{overflow:visible}.logo path{stroke:url(#g);stroke-width:1.6;fill:none;stroke-dasharray:90}.logo circle{fill:#fff}
+.hero .logo{width:150px;height:108px;filter:drop-shadow(0 0 14px #7c6bff)}
+.box{box-shadow:0 0 34px #7c6bff44}.box:focus-within{border-color:var(--b);box-shadow:0 0 40px #35c6ff55}
+.hero h2{background:linear-gradient(90deg,#fff,#b9b0ff,#8fe0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cards button{background:linear-gradient(160deg,#1d2460,#10142e)}
+@media(prefers-reduced-motion:no-preference){
+#side{transition:transform .25s,visibility .25s}.cards button{transition:transform .2s}.cards button:hover{transform:translateY(-4px)}
+.logo path{animation:draw 4s ease-in-out infinite}.logo circle{animation:twinkle 2s ease-in-out infinite}.logo circle:nth-of-type(2n){animation-delay:.7s}
+.msg{animation:in .3s ease}body:before{animation:sky 6s ease-in-out infinite}
+@keyframes draw{0%{stroke-dashoffset:90}45%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-90}}@keyframes twinkle{50%{opacity:.35}}@keyframes sky{50%{opacity:.2}}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
 </style>
 </head>
 <body>
+<div id="shade" hidden></div>
+<div class="shell"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="42" y2="30"><stop stop-color="#a78bff"/><stop offset="1" stop-color="#35c6ff"/></linearGradient></svg>
+<aside id="side" aria-label="Chat history">
+<button class="go" id="new">＋ New chat</button>
+<input id="find" placeholder="Search chats" aria-label="Search chats">
+<div id="list"></div>
+<p class="priv">🔒 Your chats are saved only in this browser.</p>
+</aside>
 <div class="app">
 <header>
-<img src="icon-192.png" alt="" width="34" height="34">
+<button id="menu" aria-label="Chat history">☰</button>
+<svg class="logo" width="42" height="30" viewBox="0 0 42 30" aria-hidden="true"><path d="M3 7L12 23L21 12L30 24L39 4"/><circle cx="3" cy="7" r="2.4"/><circle cx="12" cy="23" r="2.4"/><circle cx="21" cy="12" r="3"/><circle cx="30" cy="24" r="2.4"/><circle cx="39" cy="4" r="2.4"/></svg>
 <div><h1>Cassiopeia Agent</h1><small>Math · Accounting · Finance · Economics</small></div>
 <span class="grow"></span>
 <select id="lang" aria-label="Answer language"><option>English</option><option>Bangla</option></select>
-<button id="new">New</button>
+<select id="mode" aria-label="Answer mode"><option value="fast">⚡ Fast</option><option value="accurate">🎯 Accurate</option></select>
 </header>
 <main id="chat" aria-live="polite">
 <div class="hero" id="hero">
-<h2>Solve study and job problems, step by step</h2>
+<svg class="logo" width="42" height="30" viewBox="0 0 42 30" aria-hidden="true"><path d="M3 7L12 23L21 12L30 24L39 4"/><circle cx="3" cy="7" r="2.4"/><circle cx="12" cy="23" r="2.4"/><circle cx="21" cy="12" r="3"/><circle cx="30" cy="24" r="2.4"/><circle cx="39" cy="4" r="2.4"/></svg><h2>Solve study and job problems, step by step</h2>
 <p>Type a question, or attach a PDF, Excel, Word file or photo.</p>
 <div class="cards">
 <button data-q="Solve step by step: 2x² − 7x + 3 = 0"><b>Mathematics</b></button>
@@ -69,6 +100,7 @@ footer{text-align:center;font-size:.75rem;color:var(--mut);padding:2px 0 8px}foo
 </div>
 <div id="status" role="status"></div>
 <footer>Architecture Design By: <b>Avisheak Saha Emon</b></footer>
+</div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>

@@ -2,9 +2,74 @@ const $=i=>document.getElementById(i);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const MAX=60000;
 let ctrl=null,doc=null,editAt=null,reading=false,log=[];
-try{log=JSON.parse(localStorage.getItem('cass'))||[]}catch(e){}
+/* Chats are kept only in this browser (localStorage). The server stores none of them. */
+let chats=[],current=null;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function load(){
+ try{chats=JSON.parse(localStorage.getItem('cass-chats'))||[]}catch(e){}
+}
+load();
+try{const old=JSON.parse(localStorage.getItem('cass'));if(old&&old.length){chats.push({id:uid(),title:old[0].content.slice(0,40),updated:Date.now(),log:old});localStorage.setItem('cass-chats',JSON.stringify(chats));localStorage.removeItem('cass')}}catch(e){}
 const status=t=>$('status').textContent=t||'';
-const save=()=>{try{localStorage.setItem('cass',JSON.stringify(log.slice(-30)))}catch(e){}};
+const store=()=>{try{localStorage.setItem('cass-chats',JSON.stringify(chats))}catch(e){status('Browser storage is full or blocked. Delete old chats.')}};
+function save(){
+ let c=chats.find(x=>x.id===current);
+ if(!c){if(!log.length)return;c={id:current||uid(),title:log[0].content.slice(0,40),pinned:false};current=c.id;chats.push(c)}
+ c.log=log.slice(-30);c.updated=Date.now();store();list();
+}
+function open_(id){
+ if(ctrl||reading){status('Please wait for the current task to finish.');return}
+ const c=chats.find(x=>x.id===id);current=c?c.id:null;log=c?c.log.slice():[];editAt=null;clearFile();$('q').value='';status('');
+ history.replaceState(null,'',c?'#chat='+c.id:location.pathname);render();list();side(false);
+}
+const side=on=>{$('side').classList.toggle('open',on);$('shade').hidden=!on};
+/* share link: the chat text travels inside the link itself (after #, which is never sent to the server) */
+async function pipe(bytes,stream){return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer())}
+async function copyLink(c){
+ if(!confirm('Anyone who gets this link can read this chat. Create the link?'))return;
+ const data=JSON.stringify({t:c.title,m:c.log.map(m=>[m.role==='user'?1:0,m.content])});
+ const z=await pipe(new TextEncoder().encode(data),new CompressionStream('gzip'));
+ let bin='';z.forEach(b=>bin+=String.fromCharCode(b));
+ const url=location.origin+location.pathname+'#share='+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ if(url.length>30000){status('This chat is too long for a link. Download it as PDF instead.');return}
+ try{await navigator.clipboard.writeText(url);status('Link copied.')}catch(e){prompt('Copy this link:',url)}
+}
+async function fromLink(){
+ const h=location.hash;
+ if(h.startsWith('#chat=')){const id=h.slice(6);if(chats.some(c=>c.id===id))open_(id);else status('That chat is saved on a different device or browser.');return}
+ if(!h.startsWith('#share='))return;
+ if(ctrl||reading)return;
+ try{
+  const bin=atob(h.slice(7).replace(/-/g,'+').replace(/_/g,'/'));
+  const raw=await pipe(Uint8Array.from(bin,x=>x.charCodeAt(0)),new DecompressionStream('gzip'));
+  if(raw.length>500000)throw 0;
+  const d=JSON.parse(new TextDecoder().decode(raw));
+  const c={id:uid(),title:'Shared: '+String(d.t).slice(0,40),pinned:false,updated:Date.now(),log:d.m.slice(0,30).map(m=>({role:m[0]?'user':'assistant',content:String(m[1])}))};
+  chats.push(c);store();open_(c.id);status('A shared chat was copied into your history.');
+ }catch(e){history.replaceState(null,'',location.pathname);status('This share link is damaged or incomplete.')}
+}
+function act(name,c){
+ if(ctrl||reading){status('Please wait for the current task to finish.');return}
+ if(name==='Rename'){const t=prompt('New name',c.title);if(t&&t.trim()){c.title=t.trim().slice(0,60);store();list()}}
+ else if(name==='Pin'||name==='Unpin'){c.pinned=!c.pinned;store();list()}
+ else if(name==='Duplicate'){const d={...c,id:uid(),title:c.title+' (copy)',pinned:false,updated:Date.now(),log:JSON.parse(JSON.stringify(c.log))};chats.push(d);store();open_(d.id)}
+ else if(name==='Copy link')copyLink(c).catch(()=>status('Could not create a link in this browser.'));
+ else if(name==='Delete'&&confirm('Delete "'+c.title+'"? This cannot be undone.')){chats=chats.filter(x=>x.id!==c.id);store();if(c.id===current)open_(null);else list()}
+}
+let menuFor=null;
+function list(){
+ const box=$('list');box.textContent='';
+ const find=$('find').value.trim().toLowerCase();
+ const shown=chats.filter(c=>c.title.toLowerCase().includes(find)).sort((a,b)=>(!!b.pinned-!!a.pinned)||b.updated-a.updated);
+ if(!shown.length){box.append(el('p','none',find?'No chat found.':'No chats yet.'));return}
+ for(const c of shown){
+  const row=el('div','item'+(c.id===current?' on':''));
+  const name=btn((c.pinned?'📌 ':'')+c.title,()=>open_(c.id));name.className='name';
+  const more=btn('⋯',()=>{menuFor=menuFor===c.id?null:c.id;list()});more.setAttribute('aria-label','Chat options');
+  row.append(name,more);box.append(row);
+  if(menuFor===c.id){const m=el('div','menu');for(const n of ['Rename',c.pinned?'Unpin':'Pin','Duplicate','Copy link','Delete'])m.append(btn(n,()=>{menuFor=null;list();act(n,c)}));box.append(m)}
+ }
+}
 const ready=()=>$('send').disabled=!!ctrl||reading;
 function md(node,text){
  if(window.marked&&window.DOMPurify)node.innerHTML=DOMPurify.sanitize(marked.parse(text),{FORBID_TAGS:['style','img','form','input','button','iframe'],FORBID_ATTR:['style','id','class']});
@@ -104,7 +169,7 @@ $('file').onchange=async()=>{
 /* chat */
 let code='';try{code=localStorage.getItem('cass-code')||''}catch(e){}
 async function ask(messages,images,onText){
- const r=await fetch('/api/chat',{method:'POST',signal:ctrl.signal,headers:{'content-type':'application/json','x-access-code':encodeURIComponent(code)},body:JSON.stringify({messages,images,lang:$('lang').value})});
+ const r=await fetch('/api/chat',{method:'POST',signal:ctrl.signal,headers:{'content-type':'application/json','x-access-code':encodeURIComponent(code)},body:JSON.stringify({messages,images,lang:$('lang').value,mode:$('mode').value})});
  if(!r.ok){const j=await r.json().catch(()=>({}));throw{code:j.error||'http_'+r.status}}
  const reader=r.body.getReader(),dec=new TextDecoder();let buf='',text='',end='';
  for(;;){
@@ -141,6 +206,14 @@ async function send(){
 $('send').onclick=send;
 $('stop').onclick=()=>ctrl&&ctrl.abort();
 $('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();send()}};
-$('new').onclick=()=>{if(ctrl)return;log=[];editAt=null;clearFile();$('q').value='';save();status('');render()};
+$('new').onclick=()=>open_(null);
+try{$('mode').value=localStorage.getItem('cass-mode')||'fast'}catch(e){}
+$('mode').onchange=()=>{try{localStorage.setItem('cass-mode',$('mode').value)}catch(e){}};
+$('menu').onclick=()=>side(!$('side').classList.contains('open'));
+$('shade').onclick=()=>side(false);
+$('find').oninput=list;
+addEventListener('storage',e=>{if(e.key==='cass-chats'&&!ctrl){load();const c=chats.find(x=>x.id===current);if(current){log=c?c.log.slice():[];if(!c)current=null;editAt=null;render()}list()}});
+addEventListener('hashchange',fromLink);
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('q').value=b.dataset.q;$('q').focus()});
 render();
+list();fromLink();
