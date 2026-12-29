@@ -74,6 +74,41 @@ const ready=()=>$('send').disabled=!!ctrl||reading;
 function md(node,text){
  if(window.marked&&window.DOMPurify)node.innerHTML=DOMPurify.sanitize(marked.parse(text),{FORBID_TAGS:['style','img','form','input','button','iframe'],FORBID_ATTR:['style','id','class']});
  else{node.style.whiteSpace='pre-wrap';node.textContent=text}
+ node.querySelectorAll('pre').forEach(drawChart);
+}
+/* charts: the answer holds the numbers, the browser draws them */
+function drawChart(pre){
+ let d;try{d=JSON.parse(pre.textContent)}catch(e){return}
+ if(!window.Chart||!['bar','line','pie'].includes(d?.chart)||!Array.isArray(d.labels)||!Array.isArray(d.series)||!d.series.length)return;
+ const colors=['#7c6bff','#0891b2','#f59e0b','#ec4899','#10b981','#ef4444'],pie=d.chart==='pie';
+ const labels=d.labels.slice(0,40).map(String),series=d.series.slice(0,6).map(s=>({name:String(s.name||'Value'),data:labels.map((_,i)=>Number(s.data?.[i])||0)}));
+ const cv=el('canvas');cv.width=700;cv.height=360;
+ const chart=new Chart(cv,{type:d.chart,data:{labels,datasets:series.map((s,i)=>({label:s.name,data:s.data,backgroundColor:pie?labels.map((_,j)=>colors[j%6]):colors[i],borderColor:pie?'#fff':colors[i]}))},
+  options:{animation:false,responsive:false,devicePixelRatio:2,plugins:{title:{display:!!d.title,text:String(d.title||'')}}}});
+ const img=el('img');img.src=cv.toDataURL('image/png');img.alt=String(d.title||'Chart');chart.destroy();
+ const box=el('div','chart');box.append(img);
+ const table=el('table'),row=(cells,tag)=>{const tr=el('tr');cells.forEach(c=>tr.append(el(tag,'',String(c))));table.append(tr)};
+ row(['',...series.map(s=>s.name)],'th');labels.forEach((l,i)=>row([l,...series.map(s=>s.data[i])],'td'));
+ pre.replaceWith(box,table);
+}
+/* exact statistics for spreadsheet columns, calculated here and not by the AI */
+function stats(wb){
+ const out=[];
+ for(const s of wb.SheetNames){
+  const data=XLSX.utils.sheet_to_json(wb.Sheets[s],{header:1,blankrows:false});if(data.length<2)continue;
+  data[0].forEach((head,i)=>{
+   const v=data.slice(1).map(r=>r[i]).filter(x=>typeof x==='number'&&isFinite(x));if(v.length<2)return;
+   const sum=v.reduce((a,b)=>a+b,0),mean=sum/v.length,so=[...v].sort((a,b)=>a-b),m=so.length>>1,median=so.length%2?so[m]:(so[m-1]+so[m])/2;
+   const sd=Math.sqrt(v.reduce((a,b)=>a+(b-mean)**2,0)/(v.length-1)),f=n=>+n.toFixed(4);
+   out.push(`${s} | ${head??'Column '+(i+1)}: count ${v.length}, sum ${f(sum)}, mean ${f(mean)}, median ${f(median)}, min ${so[0]}, max ${so.at(-1)}, sample std dev ${f(sd)}`);
+  });
+ }
+ return out.slice(0,60).join('\n');
+}
+let task='solve';
+function setTask(t){
+ task=t;document.querySelectorAll('.tasks button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.task===t));
+ $('q').placeholder={solve:'Ask your problem…',analyze:'Attach Excel/CSV or paste your data…',research:'Type a research topic (English works best)…'}[t];
 }
 const btn=(label,fn)=>{const b=el('button','',label);b.onclick=fn;return b};
 function chip(){$('chip').textContent=doc?'📄 '+doc.name:'';$('chip').hidden=$('remove').hidden=!doc}
@@ -153,7 +188,7 @@ async function read(f){
   const images=[];for(let p=1;p<=Math.min(4,pdf.numPages);p++){const page=await pdf.getPage(p),one=page.getViewport({scale:1}),v=page.getViewport({scale:Math.min(1.5,1400/Math.max(one.width,one.height))}),cv=el('canvas');cv.width=v.width;cv.height=v.height;await page.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;images.push(jpeg(cv))}
   return{text:'',images,cut:pdf.numPages>4};
  }
- if(/\.(xlsx|xls|csv)$/.test(n)){const wb=XLSX.read(await f.arrayBuffer());return{text:wb.SheetNames.map(s=>'[Sheet '+s+']\n'+XLSX.utils.sheet_to_csv(wb.Sheets[s])).join('\n'),images:[]}}
+ if(/\.(xlsx|xls|csv)$/.test(n)){const wb=XLSX.read(await f.arrayBuffer());const st=stats(wb);return{text:(st?'[Exact column statistics, calculated by the app]\n'+st+'\n\n':'')+wb.SheetNames.map(s=>'[Sheet '+s+']\n'+XLSX.utils.sheet_to_csv(wb.Sheets[s])).join('\n'),images:[]}}
  if(n.endsWith('.docx'))return{text:(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value,images:[]};
  if(n.endsWith('.txt'))return{text:await f.text(),images:[]};
  throw new Error('type');
@@ -169,7 +204,7 @@ $('file').onchange=async()=>{
 /* chat */
 let code='';try{code=localStorage.getItem('cass-code')||''}catch(e){}
 async function ask(messages,images,onText){
- const r=await fetch('/api/chat',{method:'POST',signal:ctrl.signal,headers:{'content-type':'application/json','x-access-code':encodeURIComponent(code)},body:JSON.stringify({messages,images,lang:$('lang').value,mode:$('mode').value})});
+ const r=await fetch('/api/chat',{method:'POST',signal:ctrl.signal,headers:{'content-type':'application/json','x-access-code':encodeURIComponent(code)},body:JSON.stringify({messages,images,lang:$('lang').value,mode:$('mode').value,task})});
  if(!r.ok){const j=await r.json().catch(()=>({}));throw{code:j.error||'http_'+r.status}}
  const reader=r.body.getReader(),dec=new TextDecoder();let buf='',text='',end='';
  for(;;){
@@ -214,6 +249,7 @@ $('shade').onclick=()=>side(false);
 $('find').oninput=list;
 addEventListener('storage',e=>{if(e.key==='cass-chats'&&!ctrl){load();const c=chats.find(x=>x.id===current);if(current){log=c?c.log.slice():[];if(!c)current=null;editAt=null;render()}list()}});
 addEventListener('hashchange',fromLink);
+document.querySelectorAll('.tasks button,[data-q]').forEach(b=>b.addEventListener('click',()=>setTask(b.dataset.task)));
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('q').value=b.dataset.q;$('q').focus()});
 render();
 list();fromLink();
