@@ -82,10 +82,51 @@ header h1{letter-spacing:.3px}.hero h2{font-size:clamp(1.35rem,3.4vw,2.2rem);lin
 #steps{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;flex:none}#steps button{flex:none;font-size:.78rem;padding:4px 11px;border-radius:999px}
 @media(max-width:700px){.tasks{flex-wrap:wrap}.tasks button{flex:1 1 45%}}
 @media(max-height:500px){.tasks{flex-wrap:nowrap}.tasks button{flex:1}#steps{padding:2px 0}}
+/* nebula theme */
+:root{--card:#161338;--line:#38307a;--grad:linear-gradient(110deg,#ffb86b,#ff5fa2 35%,#8b6cff 68%,#2fd4ff)}
+html{background:#060417}body{background:radial-gradient(1000px 620px at 85% -10%,#5b1d8f99,transparent),radial-gradient(900px 600px at -10% 105%,#0a5d8f99,transparent),radial-gradient(700px 500px at 55% 55%,#8a1c6433,transparent),#060417}
+.shell:before{background:#d946ef;opacity:.22}.shell:after{background:#06b6d4;opacity:.22}
+#sky{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#sky i{position:absolute;top:var(--t);left:var(--l);width:130px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff);transform:rotate(32deg);opacity:0}
+#sky i:nth-child(1){--t:6%;--l:30%;--d:1s}#sky i:nth-child(2){--t:22%;--l:68%;--d:4s}#sky i:nth-child(3){--t:48%;--l:12%;--d:7s}
+.go{background:var(--grad);background-size:200% 100%;color:#0b0620;box-shadow:0 4px 24px #ff5fa255}
+.tasks button[aria-pressed=true]{background:var(--grad);box-shadow:0 4px 26px #ff5fa277}
+button,select{background:#1a1643cc}.go,.tasks button[aria-pressed=true]{background:var(--grad);background-size:200% 100%}
+#side{background:linear-gradient(180deg,#17103fee,#090a22ee)}
+header h1{background:var(--grad);-webkit-background-clip:text;background-clip:text;font-size:1.3rem}
+header{background-image:linear-gradient(90deg,transparent,#ff5fa2,#8b6cff,#2fd4ff,transparent)}
+.hero{padding-top:14px}
+.orbit{position:relative;width:190px;height:140px;margin:0 auto;display:grid;place-items:center}
+.hero .orbit .logo{width:104px;height:76px;filter:drop-shadow(0 0 10px #ff5fa2) drop-shadow(0 0 26px #8b6cff)}
+.orbit span{position:absolute;left:25px;top:0;width:140px;height:140px;border-radius:50%;border:1.5px solid transparent;border-top-color:#ff5fa2;border-bottom-color:#2fd4ff}
+.orbit span:last-child{left:13px;top:-12px;width:164px;height:164px;border:1px dashed #8b6cff66}
+.orbit span:first-of-type:after{content:"";position:absolute;top:8px;left:20px;width:9px;height:9px;border-radius:50%;background:#ffd59e;box-shadow:0 0 14px 4px #ffb86b}
+.badge{display:inline-block;position:relative;margin-top:16px;padding:4px 16px;font-size:.75rem;border-radius:999px;border:1px solid #ff5fa266;background:#ff5fa21a;color:#ffd6e8}
+.hero h2{font-size:clamp(1.6rem,4.4vw,2.9rem);font-weight:700;background:none;color:#fff;margin:10px 0 6px}
+.hero h2 em{font-style:normal;background:var(--grad);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.cards button{--c:#8b6cff;overflow:hidden;padding:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 26%,#100d2e),#0d0b26 70%) padding-box,linear-gradient(135deg,var(--c),#ffffff14 55%,var(--c)) border-box}
+.cards button:nth-child(1){--c:#ffb86b}.cards button:nth-child(2){--c:#34e3a0}.cards button:nth-child(3){--c:#2fd4ff}.cards button:nth-child(4){--c:#ff5fa2}.cards button:nth-child(5){--c:#a78bff}.cards button:nth-child(6){--c:#ffe066}
+.cards button:hover{box-shadow:0 14px 40px color-mix(in srgb,var(--c) 45%,transparent)}
+.cards i{display:grid;place-items:center;width:44px;height:44px;margin-bottom:8px;border-radius:14px;background:color-mix(in srgb,var(--c) 24%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--c) 45%,transparent)}
+.cards b{font-size:1rem}
+.box{border:1.5px solid transparent;background:linear-gradient(#100d2ef2,#100d2ef2) padding-box,var(--grad) border-box;background-size:100% 100%,200% 100%;box-shadow:0 8px 40px #8b6cff44}
+.box:focus-within{border-color:transparent;box-shadow:0 8px 50px #ff5fa266}textarea:focus-visible{outline:0}
+.u{background:linear-gradient(120deg,#c02675,#6d3fe0 60%,#1f6fbf);box-shadow:0 6px 22px #c0267544}
+.ans{background:#14113aee;border-color:#8b6cff55;border-left:3px solid #ff5fa2}.ans h1,.ans h2,.ans h3{color:#ffb8d6}.ans th{background:#33277a}
+footer b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:.85rem}
+@media(max-width:520px){.orbit{transform:scale(.72);margin:-18px auto}.badge{margin-top:12px}.cards button{padding:11px}.cards i{width:36px;height:36px;font-size:1.2rem}header h1{font-size:1.1rem}}
+@media(max-height:500px){.orbit,.badge{display:none}}
+@media(prefers-reduced-motion:no-preference){
+.orbit span:first-of-type{animation:spin 6s linear infinite}.orbit span:last-child{animation:spin 30s linear infinite reverse}
+#sky i{animation:shoot 9s ease-in var(--d) infinite}.go,.hero h2 em,.tasks button[aria-pressed=true]{animation:flow 5s ease-in-out infinite}.box{animation:edge 6s ease-in-out infinite}
+.cards button{animation:rise .5s ease backwards}.cards button:nth-child(2){animation-delay:.07s}.cards button:nth-child(3){animation-delay:.14s}.cards button:nth-child(4){animation-delay:.21s}.cards button:nth-child(5){animation-delay:.28s}.cards button:nth-child(6){animation-delay:.35s}
+@keyframes spin{to{rotate:360deg}}@keyframes flow{50%{background-position:100% 0}}@keyframes edge{50%{background-position:0 0,100% 0}}
+@keyframes rise{from{opacity:0;translate:0 18px}}@keyframes shoot{0%{opacity:0;translate:0 0}3%{opacity:.9}14%,100%{opacity:0;translate:260px 165px}}}
 </style>
 </head>
 <body>
 <div id="shade" hidden></div>
+<div id="sky" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="shell"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="42" y2="30"><stop stop-color="#a78bff"/><stop offset="1" stop-color="#35c6ff"/></linearGradient></svg>
 <aside id="side" aria-label="Chat history">
 <button class="go" id="new">＋ New chat</button>
@@ -111,7 +152,9 @@ header h1{letter-spacing:.3px}.hero h2{font-size:clamp(1.35rem,3.4vw,2.2rem);lin
 <div id="steps" hidden aria-label="Research paper steps"></div>
 <main id="chat" aria-live="polite">
 <div class="hero" id="hero">
-<svg class="logo" width="42" height="30" viewBox="0 0 42 30" aria-hidden="true"><path d="M3 7L12 23L21 12L30 24L39 4"/><circle cx="3" cy="7" r="2.4"/><circle cx="12" cy="23" r="2.4"/><circle cx="21" cy="12" r="3"/><circle cx="30" cy="24" r="2.4"/><circle cx="39" cy="4" r="2.4"/></svg><h2>Solve study and job problems, step by step</h2>
+<div class="orbit"><svg class="logo" width="42" height="30" viewBox="0 0 42 30" aria-hidden="true"><path d="M3 7L12 23L21 12L30 24L39 4"/><circle cx="3" cy="7" r="2.4"/><circle cx="12" cy="23" r="2.4"/><circle cx="21" cy="12" r="3"/><circle cx="30" cy="24" r="2.4"/><circle cx="39" cy="4" r="2.4"/></svg><span></span><span></span></div>
+<div class="badge">✦ Your AI study &amp; job partner</div>
+<h2>Solve. Analyze. Research. <em>Write.</em></h2>
 <p>Type a question, or attach a PDF, Excel, Word file or photo.</p>
 <div class="cards">
 <button data-task="solve" data-q="A machine costs Tk 500,000, salvage value Tk 50,000, life 5 years. Show the depreciation schedule."><i>📒</i><b>Accounting</b><span>Journals, statements, costing</span></button>
