@@ -122,11 +122,83 @@ footer b{background:var(--grad);-webkit-background-clip:text;background-clip:tex
 .cards button{animation:rise .5s ease backwards}.cards button:nth-child(2){animation-delay:.07s}.cards button:nth-child(3){animation-delay:.14s}.cards button:nth-child(4){animation-delay:.21s}.cards button:nth-child(5){animation-delay:.28s}.cards button:nth-child(6){animation-delay:.35s}
 @keyframes spin{to{rotate:360deg}}@keyframes flow{50%{background-position:100% 0}}@keyframes edge{50%{background-position:0 0,100% 0}}
 @keyframes rise{from{opacity:0;translate:0 18px}}@keyframes shoot{0%{opacity:0;translate:0 0}3%{opacity:.9}14%,100%{opacity:0;translate:260px 165px}}}
+/* theme panel and seasons */
+header{position:relative}
+#lookPanel{position:absolute;right:0;top:100%;z-index:3;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--panel,#17123a);box-shadow:0 14px 40px #0008;min-width:210px}
+#lookPanel label{display:flex;flex-direction:column;font-size:.75rem;color:var(--mut);gap:3px}#lookPanel select{flex:none;width:100%}
+#greet{margin:8px auto 0;padding:5px 18px;border-radius:999px;text-align:center;font-weight:600;font-size:.85rem;color:#fff;flex:none}
+[data-season=winter] #greet{background:linear-gradient(90deg,#2b6c99,#5b6fa8)}[data-season=christmas] #greet{background:linear-gradient(90deg,#b3202e,#14744a)}[data-season=newyear] #greet{background:linear-gradient(90deg,#8a5a00,#a8257a,#4b35b8)}
+[data-season=christmas] body{background:radial-gradient(900px 600px at 85% -10%,#8f142399,transparent),radial-gradient(900px 600px at -10% 105%,#0d6b4299,transparent),#08120f}
+[data-season=newyear] body{background:radial-gradient(900px 600px at 80% -10%,#8a5a0088,transparent),radial-gradient(900px 600px at 0 100%,#6a168599,transparent),#07051a}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+#fog{position:fixed;left:-30%;right:-30%;bottom:-8%;height:55%;pointer-events:none;z-index:2;background:radial-gradient(40% 50% at 20% 70%,#dfeaff38,transparent),radial-gradient(45% 55% at 55% 85%,#dfeaff40,transparent),radial-gradient(40% 50% at 85% 65%,#dfeaff30,transparent);filter:blur(14px)}
+/* light and reading */
+html:is([data-theme=light],[data-theme=reading]){color-scheme:light;--fg:#1c1a33;--mut:#55516e;--line:#cfc8ee;--card:#fff;--panel:#fff;--b:#5b3fd6}
+html[data-theme=reading]{--fg:#3b2f20;--mut:#6d5c46;--line:#d9c7a3;--card:#fbf3e0;--panel:#fbf3e0;--b:#8a5a20;--grad:linear-gradient(110deg,#8a5a20,#a86f2a)}
+html[data-theme=light] body{background:radial-gradient(900px 600px at 90% -10%,#ffd3e8,transparent),radial-gradient(900px 600px at -10% 105%,#cdeeff,transparent),#f7f5ff}
+html[data-theme=reading] body{background:#f4ecd8;font-size:17px;line-height:1.85}
+html:is([data-theme=light],[data-theme=reading]) :is(#side,.box,.ans,.cards button,.cards button:nth-child(n),button,select){background:var(--card);color:var(--fg)}
+html:is([data-theme=light],[data-theme=reading]) :is(.go,.tasks button[aria-pressed=true]){background:var(--grad)!important;color:#fff!important}
+html:is([data-theme=light],[data-theme=reading]) .item>button:not(.menu button){background:transparent}
+html:is([data-theme=light],[data-theme=reading]) .item.on>.name{background:#8b6cff26}
+html:is([data-theme=light],[data-theme=reading]) .box{border:1.5px solid var(--line);box-shadow:0 8px 30px #0000001a}
+html:is([data-theme=light],[data-theme=reading]) .cards button{border:2px solid var(--c)}
+html:is([data-theme=light],[data-theme=reading]) :is(.hero h2,.badge,textarea){color:var(--fg)}
+html:is([data-theme=light],[data-theme=reading]) :is(.ans h1,.ans h2,.ans h3){color:#7a2f8f}
+html:is([data-theme=light],[data-theme=reading]) .ans th{background:#8b6cff22}
+html:is([data-theme=light],[data-theme=reading]) .ans pre{background:#0000000d}
+html:is([data-theme=light],[data-theme=reading]) :is(header h1,footer b,.hero h2 em){filter:brightness(.7)}
+html[data-theme=light] .u{color:#fff}html[data-theme=reading] .u{background:#e8d8b4;color:var(--fg);box-shadow:none}
+/* dark: calm black */
+html[data-theme=dark]{--card:#17181c;--line:#30323a;--panel:#17181c;--mut:#a5a8b3}
+html[data-theme=dark] body{background:#0a0a0c}html[data-theme=dark] :is(#side,.ans){background:#111216}
+html[data-theme=dark] .box{background:#141519;border:1.5px solid var(--line);box-shadow:none}
+html[data-theme=dark] :is(button,select){background:#17181c}html[data-theme=dark] :is(.go,.tasks button[aria-pressed=true]){background:var(--grad)}
+html[data-theme=dark] .cards button{background:#141519;border:1px solid var(--line)}html[data-theme=dark] .u{background:#2b2d36;box-shadow:none}
+html:is([data-theme=dark],[data-theme=reading]) :is(.shell:before,.shell:after,#sky){display:none}
+html[data-theme=light] #sky{display:none}
+html[data-theme=reading] :is(#fx,#fog,#greet){display:none}
+html[data-theme=light] #fog{filter:blur(14px) brightness(.75)}
+@media(max-height:500px){#greet{display:none}}
+@media(prefers-reduced-motion:no-preference){#fog{animation:drift 16s ease-in-out infinite alternate}@keyframes drift{from{transform:translateX(-10%)}to{transform:translateX(10%)}}}
+/* compact cards */
+.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-width:720px;margin:0 auto}
+.cards button,.cards button:nth-child(n){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:9px;align-content:center;align-items:center;padding:9px 10px;border-radius:14px;min-width:0}
+.cards i{grid-row:span 2;width:32px;height:32px;margin:0;border-radius:10px;font-size:1.05rem}
+.cards b{font-size:.85rem;line-height:1.3;overflow-wrap:anywhere}.cards span{font-size:.69rem;line-height:1.35}
+.hero{padding:4px 0}.orbit{transform:scale(.7);margin:-20px auto}.badge{margin-top:2px}
+.hero h2{font-size:clamp(1.35rem,3.2vw,2.2rem);margin:6px 0 2px}.hero p{margin:4px 0 12px}
+#hi{display:block;margin:6px auto;border:0;background:none;font-weight:700;font-size:1.05rem}
+@media(max-width:700px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cards span{display:none}.cards i{grid-row:auto}.orbit{transform:scale(.55);margin:-32px auto}}
+@media(max-width:360px){.cards b{font-size:.76rem}.cards button,.cards button:nth-child(n){padding:8px 6px;column-gap:6px}.cards i{width:26px;height:26px;font-size:.9rem}.badge{display:none}}
+@media(max-height:700px) and (min-width:701px){.orbit,.badge{display:none}}
+@media(max-width:700px){.orbit,.badge,.hero>p{display:none}#hi{font-size:.9rem;margin:2px auto;min-height:0}.hero h2{font-size:1.2rem;margin:4px 0 10px}textarea{min-height:40px;height:44px}#greet{margin-top:5px;font-size:.75rem;padding:3px 12px}.tasks{padding-top:6px}}
+@media(max-height:780px) and (min-width:701px){.orbit{display:none}}
+/* welcome screen */
+#welcome{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;overflow:auto;text-align:center;color:#fff;background:radial-gradient(700px 500px at 20% 10%,#7c2a9e,transparent),radial-gradient(700px 500px at 90% 90%,#0a6d8f,transparent),#0a0620;transition:opacity .4s,visibility .4s}
+#welcome.bye{opacity:0;visibility:hidden}
+.wbox p{margin:4px 0}.wlogo .logo{width:150px;height:108px;filter:drop-shadow(0 0 14px #ff5fa2) drop-shadow(0 0 34px #8b6cff)}
+.whello{font-size:1.15rem;color:#ffd6e8}.wtitle{font-size:clamp(2rem,8vw,3.6rem);font-weight:700;line-height:1.2;background:linear-gradient(110deg,#ffb86b,#ff5fa2 35%,#8b6cff 68%,#2fd4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wsub{color:#c7c4ee;letter-spacing:.06em}#enter{margin:18px 0 10px;padding:10px 30px;border-radius:999px;font-size:1rem}.wby{font-size:.75rem;color:#a3a9d6}
+@media(max-height:500px){.wlogo .logo{width:80px;height:58px}.wtitle{font-size:1.8rem}#enter{margin:8px 0}}
+@media(prefers-reduced-motion:no-preference){.wbox>*{animation:rise .7s ease backwards}.wbox>:nth-child(2){animation-delay:.25s}.wbox>:nth-child(3){animation-delay:.45s}.wbox>:nth-child(4){animation-delay:.65s}.wbox>:nth-child(5){animation-delay:.85s}.wbox>:nth-child(6){animation-delay:1s}}
 </style>
 </head>
 <body>
 <div id="shade" hidden></div>
+<div id="welcome" role="dialog" aria-label="Welcome" hidden>
+<div class="wbox">
+<div class="wlogo"><svg class="logo" width="42" height="30" viewBox="0 0 42 30" aria-hidden="true"><path d="M3 7L12 23L21 12L30 24L39 4"/><circle cx="3" cy="7" r="2.4"/><circle cx="12" cy="23" r="2.4"/><circle cx="21" cy="12" r="3"/><circle cx="30" cy="24" r="2.4"/><circle cx="39" cy="4" r="2.4"/></svg></div>
+<p class="whello" id="whello">Welcome</p>
+<p class="wtitle">Cassiopeia Agent</p>
+<p class="wsub">Solve · Analyze · Research · Write</p>
+<button class="go" id="enter">Get started ➤</button>
+<p class="wby">Architecture Design By: Avisheak Saha Emon</p>
+</div>
+</div>
 <div id="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="fog" aria-hidden="true" hidden></div>
+<canvas id="fx" aria-hidden="true"></canvas>
 <div class="shell"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="42" y2="30"><stop stop-color="#a78bff"/><stop offset="1" stop-color="#35c6ff"/></linearGradient></svg>
 <aside id="side" aria-label="Chat history">
 <button class="go" id="new">＋ New chat</button>
@@ -142,6 +214,11 @@ footer b{background:var(--grad);-webkit-background-clip:text;background-clip:tex
 <span class="grow"></span>
 <select id="lang" aria-label="Answer language"><option>English</option><option>Bangla</option></select>
 <select id="mode" aria-label="Answer mode"><option value="fast">⚡ Fast</option><option value="accurate">🎯 Accurate</option></select>
+<button id="look" aria-label="Theme and season" aria-expanded="false">🎨</button>
+<div id="lookPanel" hidden>
+<label>Theme<select id="theme"><option value="default">✨ Default</option><option value="light">☀️ Light</option><option value="dark">🌙 Dark</option><option value="reading">📖 Reading</option></select></label>
+<label>Season<select id="season"><option value="auto">📅 Automatic</option><option value="off">Off</option><option value="winter">❄️ Winter</option><option value="christmas">🎄 Christmas</option><option value="newyear">🎆 New Year</option></select></label>
+</div>
 </header>
 <nav class="tasks" aria-label="Task">
 <button data-task="solve" aria-pressed="true">🧮 Solve</button>
@@ -150,9 +227,11 @@ footer b{background:var(--grad);-webkit-background-clip:text;background-clip:tex
 <button data-task="write" aria-pressed="false">✍️ Write paper</button>
 </nav>
 <div id="steps" hidden aria-label="Research paper steps"></div>
+<div id="greet" role="note" hidden></div>
 <main id="chat" aria-live="polite">
 <div class="hero" id="hero">
 <div class="orbit"><svg class="logo" width="42" height="30" viewBox="0 0 42 30" aria-hidden="true"><path d="M3 7L12 23L21 12L30 24L39 4"/><circle cx="3" cy="7" r="2.4"/><circle cx="12" cy="23" r="2.4"/><circle cx="21" cy="12" r="3"/><circle cx="30" cy="24" r="2.4"/><circle cx="39" cy="4" r="2.4"/></svg><span></span><span></span></div>
+<button id="hi" type="button">👋 Welcome</button>
 <div class="badge">✦ Your AI study &amp; job partner</div>
 <h2>Solve. Analyze. Research. <em>Write.</em></h2>
 <p>Type a question, or attach a PDF, Excel, Word file or photo.</p>
@@ -191,5 +270,72 @@ footer b{background:var(--grad);-webkit-background-clip:text;background-clip:tex
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 <script src="app.js"></script>
+<script>
+(()=>{
+const g=i=>document.getElementById(i),root=document.documentElement,cv=g('fx'),x=cv.getContext('2d');
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+const load=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+/* which season is it today (viewer's own clock) */
+function today(){
+ const d=new Date(),m=d.getMonth()+1,n=d.getDate();
+ if((m===12&&n>=30)||(m===1&&n<=7))return'newyear';
+ if(m===12&&n>=20&&n<=29)return n<=26?'christmas':'winter';
+ return m===12||m<=2?'winter':'off';
+}
+let season='off',flakes=[],sparks=[],timer=0,last=0;
+function size(){cv.width=innerWidth;cv.height=innerHeight}
+const snow=()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:1+Math.random()*2.6,v:25+Math.random()*45,p:Math.random()*7});
+function burst(){
+ const bx=innerWidth*(.15+Math.random()*.7),by=innerHeight*(.12+Math.random()*.35),hue=Math.random()*360;
+ for(let i=0;i<46;i++){const a=i/46*6.283,s=60+Math.random()*110;sparks.push({x:bx,y:by,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,hue})}
+}
+function frame(t){
+ const dt=Math.min(.05,(t-last)/1000||0);last=t;x.clearRect(0,0,cv.width,cv.height);
+ const light=root.dataset.theme==='light';
+ x.fillStyle=light?'#7fa6d9':'#ffffff';x.globalAlpha=.75;
+ for(const f of flakes){f.y+=f.v*dt;f.x+=Math.sin(t/900+f.p)*14*dt;if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width}x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill()}
+ if(season==='newyear'){
+  timer-=dt;if(timer<=0){burst();timer=1.4+Math.random()}
+  sparks=sparks.filter(p=>(p.life-=dt*.8)>0);
+  for(const p of sparks){p.vy+=60*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;x.globalAlpha=p.life;x.fillStyle=`hsl(${p.hue} 95% ${light?45:68}%)`;x.fillRect(p.x,p.y,3,3)}
+ }
+ x.globalAlpha=1;loop=requestAnimationFrame(frame);
+}
+let loop=0;
+function apply(){
+ const theme=g('theme').value,choice=g('season').value;
+ season=choice==='auto'?today():choice;
+ root.dataset.theme=theme;root.dataset.season=season;
+ const d=new Date(),year=d.getMonth()>5?d.getFullYear()+1:d.getFullYear();
+ g('greet').textContent={winter:'❄️ Warm wishes this winter',christmas:'🎄 Merry Christmas! 🎅',newyear:'🎆 Happy New Year '+year+'! 🎉'}[season]||'';
+ g('greet').hidden=season==='off';g('fog').hidden=season!=='winter';
+ cancelAnimationFrame(loop);x.clearRect(0,0,cv.width,cv.height);flakes=[];sparks=[];timer=0;
+ if(season==='off'||theme==='reading'||still.matches)return;
+ size();const n=season==='newyear'?0:innerWidth<600?45:110;flakes=Array.from({length:n},snow);loop=requestAnimationFrame(frame);
+}
+g('theme').value=load('cass-theme','default');g('season').value=load('cass-season','auto');
+if(!g('theme').value)g('theme').value='default';if(!g('season').value)g('season').value='auto';
+g('theme').onchange=()=>{keep('cass-theme',g('theme').value);apply()};
+g('season').onchange=()=>{keep('cass-season',g('season').value);apply()};
+const show=on=>{g('lookPanel').hidden=!on;g('look').setAttribute('aria-expanded',on)};
+g('look').onclick=()=>show(g('lookPanel').hidden);
+document.addEventListener('click',e=>{if(!e.target.closest('#look,#lookPanel'))show(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')show(false)});
+addEventListener('resize',size);
+apply();
+/* welcome */
+function greet(){
+ const h=new Date().getHours(),part=h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':h>=17&&h<21?'Good evening':'Welcome',name=load('cass-name','');
+ g('whello').textContent=part+(name?', '+name:'')+' 👋';
+ g('hi').textContent=part+(name?', '+name+' 👋':' 👋 · add your name');
+}
+greet();
+g('hi').onclick=()=>{const n=prompt('What should I call you?',load('cass-name',''));if(n!==null){keep('cass-name',n.trim().slice(0,30));greet()}};
+const w=g('welcome');let closed=false;
+function enter(){if(closed)return;closed=true;w.classList.add('bye');setTimeout(()=>w.hidden=true,450)}
+let seen=false;try{seen=sessionStorage.getItem('cass-seen');sessionStorage.setItem('cass-seen','1')}catch(e){}
+if(!seen&&!location.hash){w.hidden=false;g('enter').focus({preventScroll:true});w.onclick=enter;setTimeout(enter,4500)}
+})();
+</script>
 </body>
 </html>
