@@ -106,11 +106,23 @@ function stats(wb){
  return out.slice(0,60).join('\n');
 }
 let task='solve';
+const STEPS=[
+ ['1 Topic','Step 1: help me choose and narrow my research topic. My area of interest is: '],
+ ['2 Title & questions','Step 2: suggest a title, objectives, research questions and hypotheses for: '],
+ ['3 Introduction','Step 3: help me write the introduction. My topic and notes: '],
+ ['4 Literature review','Step 4: help me organize my literature review. The papers I have read and their findings: '],
+ ['5 Methodology','Step 5: help me write the methodology. My data, sample, period and variables: '],
+ ['6 Analysis','Step 6: help me analyze and explain my results. My results: '],
+ ['7 Conclusion','Step 7: help me write the discussion, conclusion and recommendations. My main findings: '],
+ ['8 Abstract & references','Step 8: help me write the abstract and keywords, and format my references in APA 7. My details: '],
+ ['🛠 Fix my draft','Check my draft, find the errors and show me the easy way to fix each one: ']];
 function setTask(t){
+ $('steps').hidden=t!=='write';
  task=t;document.querySelectorAll('.tasks button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.task===t));
- $('q').placeholder={solve:'Ask your problem…',analyze:'Attach Excel/CSV or paste your data…',research:'Type a research topic (English works best)…'}[t];
+ $('q').placeholder={solve:'Ask your problem…',analyze:'Attach Excel/CSV or paste your data…',research:'Type a research topic (English works best)…',write:'Choose a step above, or paste your draft to fix…'}[t];
 }
 const btn=(label,fn)=>{const b=el('button','',label);b.onclick=fn;return b};
+STEPS.forEach(([name,prompt])=>$('steps').append(btn(name,()=>{$('q').value=prompt;$('q').focus()})));
 function chip(){$('chip').textContent=doc?'📄 '+doc.name:'';$('chip').hidden=$('remove').hidden=!doc}
 function clearFile(){doc=null;$('file').value='';chip()}
 function render(){
