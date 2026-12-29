@@ -65,6 +65,20 @@ footer{text-align:center;font-size:.75rem;color:var(--mut);padding:2px 0 8px}foo
 @media(min-width:1200px){.app{max-width:980px}#side{width:300px}}
 @media(min-width:1700px){body{font-size:17px}.app{max-width:1180px}#side{width:340px}}
 @media(pointer:coarse){button,select{min-height:40px}.tools button,.menu button{min-height:36px}}
+/* tasks, charts, aurora */
+.tasks{display:flex;gap:6px;justify-content:center;padding:10px 0 0}
+.tasks button{border-radius:999px;font-size:.85rem}.tasks button[aria-pressed=true]{background:var(--grad);color:#070a1a;border-color:transparent;font-weight:700;box-shadow:0 4px 22px #7c6bff77}
+.shell{isolation:isolate}.shell:before,.shell:after{content:"";position:fixed;z-index:-1;width:55vmax;height:55vmax;border-radius:50%;filter:blur(90px);opacity:.28;pointer-events:none}
+.shell:before{background:#7c3aed;top:-25vmax;left:-10vmax}.shell:after{background:#0891b2;bottom:-30vmax;right:-15vmax}
+header{border-bottom:0;background:linear-gradient(90deg,transparent,#7c6bffaa,#35c6ffaa,transparent) bottom/100% 1px no-repeat}
+header h1{letter-spacing:.3px}.hero h2{font-size:clamp(1.35rem,3.4vw,2.2rem);line-height:1.25}
+.cards{grid-template-columns:repeat(3,1fr)}.cards button{position:relative;border:1px solid transparent;border-radius:18px;background:linear-gradient(#131943e6,#0d1130e6) padding-box,linear-gradient(135deg,#7c6bff,#35c6ff33,#f472b6aa) border-box;text-align:left}
+.cards button:hover{box-shadow:0 10px 34px #7c6bff55}.cards i{font-style:normal;font-size:1.5rem;display:block}.cards b{display:block}.cards span{display:block;color:var(--mut);font-size:.78rem}
+.ans{backdrop-filter:blur(10px);box-shadow:0 8px 30px #0005}
+.chart{background:#fff;border-radius:14px;padding:10px;margin:10px 0}.chart img{display:block;width:100%;height:auto}
+@media(max-width:700px){.cards{grid-template-columns:repeat(2,1fr)}.tasks button{flex:1;padding:6px 4px;font-size:.78rem}}
+@media(max-height:500px){.tasks{padding:3px 0 0}.tasks button{min-height:0;padding:2px 10px}}
+@media(prefers-reduced-motion:no-preference){.shell:before{animation:float 14s ease-in-out infinite}.shell:after{animation:float 18s ease-in-out infinite reverse}@keyframes float{50%{transform:translate(9vmax,7vmax) scale(1.15)}}}
 </style>
 </head>
 <body>
@@ -85,15 +99,22 @@ footer{text-align:center;font-size:.75rem;color:var(--mut);padding:2px 0 8px}foo
 <select id="lang" aria-label="Answer language"><option>English</option><option>Bangla</option></select>
 <select id="mode" aria-label="Answer mode"><option value="fast">⚡ Fast</option><option value="accurate">🎯 Accurate</option></select>
 </header>
+<nav class="tasks" aria-label="Task">
+<button data-task="solve" aria-pressed="true">🧮 Solve</button>
+<button data-task="analyze" aria-pressed="false">📊 Analyze data</button>
+<button data-task="research" aria-pressed="false">🔎 Research</button>
+</nav>
 <main id="chat" aria-live="polite">
 <div class="hero" id="hero">
 <svg class="logo" width="42" height="30" viewBox="0 0 42 30" aria-hidden="true"><path d="M3 7L12 23L21 12L30 24L39 4"/><circle cx="3" cy="7" r="2.4"/><circle cx="12" cy="23" r="2.4"/><circle cx="21" cy="12" r="3"/><circle cx="30" cy="24" r="2.4"/><circle cx="39" cy="4" r="2.4"/></svg><h2>Solve study and job problems, step by step</h2>
 <p>Type a question, or attach a PDF, Excel, Word file or photo.</p>
 <div class="cards">
-<button data-q="Solve step by step: 2x² − 7x + 3 = 0"><b>Mathematics</b></button>
-<button data-q="A machine costs Tk 500,000, salvage value Tk 50,000, life 5 years. Show the depreciation schedule."><b>Accounting</b></button>
-<button data-q="Find the NPV at 12% of Tk 100,000 invested, returning Tk 40,000 a year for 4 years."><b>Finance</b></button>
-<button data-q="Explain price elasticity of demand very easily, with a numerical example."><b>Economics</b></button>
+<button data-task="solve" data-q="A machine costs Tk 500,000, salvage value Tk 50,000, life 5 years. Show the depreciation schedule."><i>📒</i><b>Accounting</b><span>Journals, statements, costing</span></button>
+<button data-task="solve" data-q="Find the NPV at 12% of Tk 100,000 invested, returning Tk 40,000 a year for 4 years."><i>💹</i><b>Finance</b><span>NPV, loans, valuation</span></button>
+<button data-task="analyze" data-q="Analyze this data: Year, Sales, Net profit, Total assets; 2023, 800, 90, 1000; 2024, 950, 120, 1150; 2025, 1100, 130, 1400. Show ratios, trends and charts."><i>📊</i><b>Analyze data</b><span>Ratios, trends, charts</span></button>
+<button data-task="research" data-q="Non-performing loans and bank profitability in Bangladesh"><i>🔎</i><b>Research</b><span>Real papers and research ideas</span></button>
+<button data-task="solve" data-q="Solve step by step: 2x² − 7x + 3 = 0"><i>➗</i><b>Mathematics</b><span>Algebra, statistics</span></button>
+<button data-task="solve" data-q="Explain price elasticity of demand very easily, with a numerical example."><i>🌍</i><b>Economics</b><span>Micro and macro</span></button>
 </div>
 <p><small>Do not send private information. On Google's free tier, content may be used to improve Google products.</small></p>
 </div>
@@ -120,6 +141,7 @@ footer{text-align:center;font-size:.75rem;color:var(--mut);padding:2px 0 8px}foo
 <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
