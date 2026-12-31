@@ -71,9 +71,25 @@ function list(){
  }
 }
 const ready=()=>$('send').disabled=!!ctrl||reading;
+/* maths: take formulas out before Markdown can damage them, then typeset them */
+const MATH=/(```[\s\S]*?```|`[^`\n]*`)|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$(?=[^\s$])((?:\\.|[^$`\\\n])*?[^\s$`\\])\$(?!\d)/g;
 function md(node,text){
- if(window.marked&&window.DOMPurify)node.innerHTML=DOMPurify.sanitize(marked.parse(text),{FORBID_TAGS:['style','img','form','input','button','iframe'],FORBID_ATTR:['style','id','class']});
- else{node.style.whiteSpace='pre-wrap';node.textContent=text}
+ const found=[];
+ const safe=window.katex?text.replace(MATH,(all,code,a,b,c,d)=>{if(code)return code;found.push({tex:(a??b??c??d).trim(),block:(a??b)!=null});return 'zzm'+(found.length-1)+'mzz'}):text;
+ if(window.marked&&window.DOMPurify)node.innerHTML=DOMPurify.sanitize(marked.parse(safe),{FORBID_TAGS:['style','img','form','input','button','iframe'],FORBID_ATTR:['style','id','class']});
+ else{node.style.whiteSpace='pre-wrap';node.textContent=text;return}
+ if(found.length){
+  const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT),nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  for(const n of nodes){
+   const parts=n.textContent.split(/zzm(\d+)mzz/);if(parts.length<2)continue;
+   n.replaceWith(...parts.map((v,i)=>{
+    if(!(i%2))return v;const m=found[v];if(!m)return '';
+    const span=el('span',m.block?'math math-block':'math');span.dataset.tex=m.tex;
+    try{katex.render(m.tex,span,{displayMode:m.block,throwOnError:false,output:'html'})}catch(e){span.textContent=plain(m.tex)}
+    return span;
+   }));
+  }
+ }
  node.querySelectorAll('pre').forEach(drawChart);
 }
 /* charts: the answer holds the numbers, the browser draws them */
@@ -138,10 +154,31 @@ function render(){
 function answer(text){
  const w=el('div','msg'),a=el('div','ans');md(a,text);const t=el('div','tools');
  t.append(btn('⬇ PDF',()=>exportAs('pdf',a)),btn('⬇ Excel',()=>exportAs('xlsx',a)),btn('⬇ Word',()=>exportAs('docx',a)),
-  btn('Copy',()=>navigator.clipboard.writeText(text).then(()=>status('Copied.'),()=>status('Copy was blocked.'))));
+  btn('Copy',()=>navigator.clipboard.writeText(text.replace(MATH,(all,code,a,b,c,d)=>code||plain(a??b??c??d))).then(()=>status('Copied.'),()=>status('Copy was blocked.'))));
  w.append(a,t);return w;
 }
 /* export */
+const UP={0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹','+':'⁺','-':'⁻',n:'ⁿ',t:'ᵗ','(':'⁽',')':'⁾'};
+const DOWN={0:'₀',1:'₁',2:'₂',3:'₃',4:'₄',5:'₅',6:'₆',7:'₇',8:'₈',9:'₉','+':'₊','-':'₋'};
+const SYM={times:'×',cdot:'·',div:'÷',pm:'±',approx:'≈',neq:'≠',le:'≤',leq:'≤',ge:'≥',geq:'≥',sum:'∑',prod:'∏',int:'∫',infty:'∞',Delta:'Δ',alpha:'α',beta:'β',gamma:'γ',delta:'δ',theta:'θ',lambda:'λ',mu:'μ',pi:'π',sigma:'σ',Sigma:'Σ',rho:'ρ',epsilon:'ε',rightarrow:'→',Rightarrow:'⇒',to:'→',therefore:'∴',ln:'ln',log:'log'};
+function plain(tex){
+ let t=tex.replace(/\\(left|right|displaystyle|boxed)(?![a-zA-Z])/g,'').replace(/\\(text|mathrm|mathbf|textbf|operatorname)\s*\{([^{}]*)\}/g,'$2').replace(/\\%/g,'%').replace(/\\[,;:! ]|\\q?quad/g,' ').replace(/\{,\}/g,',');
+ const wrap=x=>/^[\w.,]+$/.test(x.trim())?x.trim():'('+x.trim()+')';
+ for(let old='';old!==t;){old=t;t=t
+  .replace(/\^\{([^{}]*)\}|\^(\w)/g,(m,a,b)=>{const v=a??b;return [...v].every(c=>c in UP)?[...v].map(c=>UP[c]).join(''):'^'+wrap(v)})
+  .replace(/_\{([^{}]*)\}|_(\w)/g,(m,a,b)=>{const v=a??b;return [...v].every(c=>c in DOWN)?[...v].map(c=>DOWN[c]).join(''):'_'+v})
+  .replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,(m,a,b)=>wrap(a)+' / '+wrap(b))
+  .replace(/\\sqrt\s*\[([^\]]*)\]\s*\{([^{}]*)\}/g,(m,n,x)=>(n==='3'?'∛':n+'√')+wrap(x))
+  .replace(/\\sqrt\s*\{([^{}]*)\}/g,(m,x)=>'√'+wrap(x));
+ }
+ return t.replace(/\\begin\{[^}]*\}|\\end\{[^}]*\}|&/g,'').replace(/\\\\/g,'\n').replace(/\\([a-zA-Z]+)/g,(m,w)=>SYM[w]??w).replace(/[{}]/g,'').replace(/[ \t]+/g,' ').trim();
+}
+function readable(node){
+ const copy=node.cloneNode(true);
+ copy.querySelectorAll('.math').forEach(m=>m.replaceWith(el('span','',plain(m.dataset.tex))));
+ const holder=el('div');holder.style.cssText='position:fixed;left:-10000px;top:0;width:700px';holder.append(copy);document.body.append(holder);
+ return{node:copy,done:()=>holder.remove()};
+}
 async function toPdf(node){
  const box=el('div');box.style.cssText='position:fixed;left:-10000px;top:0;width:700px;background:#fff;color:#111;font:14px/1.6 Sora,"Noto Sans Bengali",sans-serif';
  box.innerHTML='<style>.x>*{padding:4px 0;margin:0;background:#fff;color:#111;white-space:pre-wrap}.x table{border-collapse:collapse;width:100%;white-space:normal}.x td,.x th{border:1px solid #999;padding:4px 8px}.x ul,.x ol{padding-left:22px;white-space:normal}</style><div class="x"></div>';
@@ -181,8 +218,10 @@ function toDocx(node){
 }
 async function exportAs(type,node){
  status('Preparing file…');
- try{const data=await({pdf:toPdf,xlsx:toXlsx,docx:toDocx})[type](node);const a=el('a');a.href=URL.createObjectURL(data);a.download='Cassiopeia answer.'+type;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);status('')}
+ let r;
+ try{r=readable(node);const data=await({pdf:toPdf,xlsx:toXlsx,docx:toDocx})[type](r.node);const a=el('a');a.href=URL.createObjectURL(data);a.download='Cassiopeia answer.'+type;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);status('')}
  catch(e){status('Could not create the file. Please try again.')}
+ finally{r?.done()}
 }
 /* upload */
 const jpeg=cv=>cv.toDataURL('image/jpeg',.75).split(',')[1];
