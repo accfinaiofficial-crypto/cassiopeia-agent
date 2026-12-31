@@ -154,6 +154,8 @@ function render(){
 function answer(text){
  const w=el('div','msg'),a=el('div','ans');md(a,text);const t=el('div','tools');
  t.append(btn('⬇ PDF',()=>exportAs('pdf',a)),btn('⬇ Excel',()=>exportAs('xlsx',a)),btn('⬇ Word',()=>exportAs('docx',a)),
+  btn('✉ Gmail',()=>{const body=text.replace(/```\w*\s*\{\s*"chart"[\s\S]*?```\n?/g,'').replace(MATH,(all,code,a,b,c,d)=>code||plain(a??b??c??d));window.open('https://mail.google.com/mail/?view=cm&fs=1&su='+encodeURIComponent('Answer from Cassiopeia Agent')+'&body='+encodeURIComponent(body.length>1500?body.slice(0,1500)+'\n\n(Shortened. Use Copy for the full answer.)':body),'_blank','noopener')}),
+  ...[...a.querySelectorAll('table')].slice(0,3).map((tb,i,all)=>btn('▶ Animated graph'+(all.length>1?' '+(i+1):''),()=>openGraph(rows(tb).map(r=>r.map(c=>c.replace(/[\t\n]/g,' ')).join('\t')).join('\n')))),
   btn('Copy',()=>navigator.clipboard.writeText(text.replace(MATH,(all,code,a,b,c,d)=>code||plain(a??b??c??d))).then(()=>status('Copied.'),()=>status('Copy was blocked.'))));
  w.append(a,t);return w;
 }
@@ -239,7 +241,7 @@ async function read(f){
   const images=[];for(let p=1;p<=Math.min(4,pdf.numPages);p++){const page=await pdf.getPage(p),one=page.getViewport({scale:1}),v=page.getViewport({scale:Math.min(1.5,1400/Math.max(one.width,one.height))}),cv=el('canvas');cv.width=v.width;cv.height=v.height;await page.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;images.push(jpeg(cv))}
   return{text:'',images,cut:pdf.numPages>4};
  }
- if(/\.(xlsx|xls|csv)$/.test(n)){const wb=XLSX.read(await f.arrayBuffer());const st=stats(wb);return{text:(st?'[Exact column statistics, calculated by the app]\n'+st+'\n\n':'')+wb.SheetNames.map(s=>'[Sheet '+s+']\n'+XLSX.utils.sheet_to_csv(wb.Sheets[s])).join('\n'),images:[]}}
+ if(/\.(xlsx|xls|csv)$/.test(n)){const wb=XLSX.read(await f.arrayBuffer());const st=stats(wb);return{table:XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]],{FS:'\t',blankrows:false}),text:(st?'[Exact column statistics, calculated by the app]\n'+st+'\n\n':'')+wb.SheetNames.map(s=>'[Sheet '+s+']\n'+XLSX.utils.sheet_to_csv(wb.Sheets[s])).join('\n'),images:[]}}
  if(n.endsWith('.docx'))return{text:(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value,images:[]};
  if(n.endsWith('.txt'))return{text:await f.text(),images:[]};
  throw new Error('type');
@@ -304,3 +306,69 @@ document.querySelectorAll('.tasks button,[data-q]').forEach(b=>b.addEventListene
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('q').value=b.dataset.q;$('q').focus()});
 render();
 list();fromLink();
+
+/* graph maker: drawn from the user's own numbers in the browser, no AI involved */
+function grid(text){
+ const lines=text.replace(/\r/g,'').split('\n').filter(l=>l.trim());
+ const tab=text.includes('\t');
+ return lines.map(l=>{
+  if(tab)return l.split('\t').map(c=>c.trim());
+  const out=[''];let q=false;
+  for(let i=0;i<l.length;i++){const c=l[i];if(c==='"'){if(q&&l[i+1]==='"'){out[out.length-1]+='"';i++}else q=!q}else if(c===','&&!q)out.push('');else out[out.length-1]+=c}
+  return out.map(c=>c.trim());
+ });
+}
+function number(v){
+ let t=String(v??'').trim().replace(/^(tk\.?|bdt|usd|৳|\$)\s*/i,'').replace(/\s*%$/,'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+ const neg=/^\(.*\)$/.test(t);if(neg)t=t.slice(1,-1);
+ if(!/^[-+]?(\d{1,3}(,\d{2,3})+|\d*)(\.\d+)?$/.test(t)||!/\d/.test(t))return null;
+ const n=Number(t.replace(/,/g,''));return neg?-n:n;
+}
+let graph=null,drawn='';
+/* bars grow and points rise one after another; a pie turns into place */
+function moving(n){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return false;
+ const step=Math.min(180,1400/n);
+ return{duration:1100,easing:'easeOutQuart',delay:c=>c.type==='data'&&c.mode==='default'?c.dataIndex*step+c.datasetIndex*120:0};
+}
+function drawGraph(){
+ if(graph){graph.destroy();graph=null}
+ const note=$('gnote'),data=grid($('gdata').value),head=data[0]||[],body=data.slice(1,101);
+ $('gpng').disabled=true;
+ const sig=head.join('|');
+ if(sig!==drawn){
+  drawn=sig;
+  $('glabel').textContent='';head.forEach((h,i)=>{const o=el('option','',h||'Column '+(i+1));o.value=i;$('glabel').append(o)});
+  $('gcols').textContent='';
+  head.forEach((h,i)=>{
+   if(!i||!body.some(r=>number(r[i])!==null))return;
+   const l=el('label'),c=el('input');c.type='checkbox';c.value=i;c.checked=$('gcols').childElementCount<3;c.onchange=drawGraph;l.append(c,' '+(h||'Column '+(i+1)));$('gcols').append(l);
+  });
+ }
+ const li=Number($('glabel').value)||0;
+ let cols=[...$('gcols').querySelectorAll('input:checked')].map(c=>Number(c.value)).filter(i=>i!==li);
+ if(!body.length||!cols.length){note.textContent=body.length?'Tick at least one number column.':'Add a title row, then at least one row of data. Example: Year, Sales';return}
+ if(!window.Chart){note.textContent='The graph tool did not load. Check your internet and reload.';return}
+ const type=$('gtype').value,round=type==='pie'||type==='doughnut';
+ if(round)cols=cols.slice(0,1);
+ const colors=['#7c6bff','#0891b2','#f59e0b','#ec4899','#10b981','#ef4444','#8b5cf6','#64748b'];
+ let skipped=0;
+ const sets=cols.slice(0,8).map((c,i)=>{
+  const values=body.map(r=>{const n=number(r[c]);if(n===null)skipped++;return n});
+  return{label:head[c]||'Column '+(c+1),data:values,backgroundColor:round?values.map((_,j)=>colors[j%8]):colors[i],borderColor:round?'#fff':colors[i]};
+ });
+ if(round&&sets[0].data.some(v=>v<0)){note.textContent='A pie graph cannot show negative numbers. Choose Bar or Line.';return}
+ graph=new Chart($('gcanvas'),{type,data:{labels:body.map(r=>r[li]??''),datasets:sets},options:{animation:moving(body.length),responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:$('gtitle').value||sets.map(s=>s.label).join(', ')}}},
+  plugins:[{id:'white',beforeDraw(c){const x=c.ctx;x.save();x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.restore()}}]});
+ $('gpng').disabled=false;
+ note.textContent=[skipped?skipped+' empty or non-number cell(s) left out.':'',data.length>101?'Only the first 100 rows are shown.':'',round&&$('gcols').querySelectorAll('input:checked').length>1?'Pie shows one column: '+sets[0].label+'.':''].join(' ').trim();
+}
+function openGraph(table){
+ if(typeof table==='string'){$('gdata').value=table;$('gtitle').value='';drawn=null}
+ $('gbox').showModal();drawGraph();
+}
+$('graph').onclick=()=>openGraph(doc?.table);
+$('gclose').onclick=()=>$('gbox').close();
+$('gdata').oninput=$('glabel').onchange=$('gtype').onchange=$('gtitle').oninput=drawGraph;
+$('greplay').onclick=drawGraph;
+$('gpng').onclick=()=>{graph.stop();graph.update('none');const a=el('a');a.href=graph.toBase64Image('image/png',1);a.download='cassiopeia-graph.png';a.click()};
