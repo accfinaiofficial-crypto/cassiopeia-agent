@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <style>
 :root{color-scheme:dark;--card:#121735;--line:#2a3166;--fg:#eef0ff;--mut:#a3a9d6;--b:#35c6ff;--grad:linear-gradient(120deg,#7c6bff,#35c6ff)}
 *{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%}
@@ -182,6 +183,7 @@ html[data-theme=light] #fog{filter:blur(14px) brightness(.75)}
 .wsub{color:#c7c4ee;letter-spacing:.06em}#enter{margin:18px 0 10px;padding:10px 30px;border-radius:999px;font-size:1rem}.wby{font-size:.75rem;color:#a3a9d6}
 @media(max-height:500px){.wlogo .logo{width:80px;height:58px}.wtitle{font-size:1.8rem}#enter{margin:8px 0}}
 @media(prefers-reduced-motion:no-preference){.wbox>*{animation:rise .7s ease backwards}.wbox>:nth-child(2){animation-delay:.25s}.wbox>:nth-child(3){animation-delay:.45s}.wbox>:nth-child(4){animation-delay:.65s}.wbox>:nth-child(5){animation-delay:.85s}.wbox>:nth-child(6){animation-delay:1s}}
+.math-block{display:block;overflow-x:auto;overflow-y:hidden;padding:4px 0}.ans .katex{font-size:1.12em}
 </style>
 </head>
 <body>
@@ -269,6 +271,7 @@ html[data-theme=light] #fog{filter:blur(14px) brightness(.75)}
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script src="app.js"></script>
 <script>
 (()=>{
