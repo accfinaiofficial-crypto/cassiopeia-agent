@@ -76,7 +76,7 @@ header h1{letter-spacing:.3px}.hero h2{font-size:clamp(1.35rem,3.4vw,2.2rem);lin
 .cards{grid-template-columns:repeat(3,1fr)}.cards button{position:relative;border:1px solid transparent;border-radius:18px;background:linear-gradient(#131943e6,#0d1130e6) padding-box,linear-gradient(135deg,#7c6bff,#35c6ff33,#f472b6aa) border-box;text-align:left}
 .cards button:hover{box-shadow:0 10px 34px #7c6bff55}.cards i{font-style:normal;font-size:1.5rem;display:block}.cards b{display:block}.cards span{display:block;color:var(--mut);font-size:.78rem}
 .ans{backdrop-filter:blur(10px);box-shadow:0 8px 30px #0005}
-.chart{background:#fff;border-radius:14px;padding:10px;margin:10px 0}.chart img{display:block;width:100%;height:auto}
+.chart{background:#fff;border-radius:14px;padding:10px;margin:10px 0}.chart img{display:block;width:100%;height:auto}@media(prefers-reduced-motion:no-preference){.chart img{animation:reveal 1.6s ease-out both}@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}}
 @media(max-width:700px){.cards{grid-template-columns:repeat(2,1fr)}.tasks button{flex:1;padding:6px 4px;font-size:.78rem}}
 @media(max-height:500px){.tasks{padding:3px 0 0}.tasks button{min-height:0;padding:2px 10px}}
 @media(prefers-reduced-motion:no-preference){.shell:before{animation:float 14s ease-in-out infinite}.shell:after{animation:float 18s ease-in-out infinite reverse}@keyframes float{50%{transform:translate(9vmax,7vmax) scale(1.15)}}}
@@ -184,6 +184,7 @@ html[data-theme=light] #fog{filter:blur(14px) brightness(.75)}
 @media(max-height:500px){.wlogo .logo{width:80px;height:58px}.wtitle{font-size:1.8rem}#enter{margin:8px 0}}
 @media(prefers-reduced-motion:no-preference){.wbox>*{animation:rise .7s ease backwards}.wbox>:nth-child(2){animation-delay:.25s}.wbox>:nth-child(3){animation-delay:.45s}.wbox>:nth-child(4){animation-delay:.65s}.wbox>:nth-child(5){animation-delay:.85s}.wbox>:nth-child(6){animation-delay:1s}}
 .math-block{display:block;overflow-x:auto;overflow-y:hidden;padding:4px 0}.ans .katex{font-size:1.12em}
+#gbox{width:min(760px,94vw);max-height:92dvh;overflow:auto;border:1px solid var(--line);border-radius:18px;padding:14px;background:var(--card);color:var(--fg);box-sizing:border-box}#gbox[open]{display:flex;flex-direction:column;gap:10px}#gbox>*{flex:none;min-width:0;max-width:100%}.gplot canvas{max-width:100%}#gtitle{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px}#gbox{overflow-x:hidden}#gbox::backdrop{background:rgba(5,3,20,.7)}.ghead{display:flex;justify-content:space-between;align-items:center}#gbox label{font-size:.82rem}#gdata{width:100%;height:110px;box-sizing:border-box;margin-top:5px;white-space:pre;border:1px solid var(--line);border-radius:10px;padding:8px}.gopts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}#gtitle{flex:1;min-width:150px}.gplot{position:relative;height:min(340px,48dvh);background:#fff;border-radius:12px;padding:8px}#gnote{font-size:.8rem;color:var(--mut);min-height:1.2em}
 </style>
 </head>
 <body>
@@ -253,6 +254,7 @@ html[data-theme=light] #fog{filter:blur(14px) brightness(.75)}
 <textarea id="q" placeholder="Ask your problem…" aria-label="Your question"></textarea>
 <div class="row">
 <button id="attach">📎 Attach file</button><input id="file" type="file" accept=".pdf,.xlsx,.xls,.csv,.docx,.txt,image/*" hidden>
+<button id="graph">📊 Animated graph</button>
 <button id="remove" hidden>Remove file</button><span class="grow"></span>
 <button id="stop" hidden>Stop</button><button class="go" id="send">Send ➤</button>
 </div>
@@ -261,6 +263,16 @@ html[data-theme=light] #fog{filter:blur(14px) brightness(.75)}
 <footer>Architecture Design By: <b>Avisheak Saha Emon</b></footer>
 </div>
 </div>
+<dialog id="gbox" aria-label="Graph maker">
+<div class="ghead"><b>📊 Graph maker</b><button id="gclose">✕ Close</button></div>
+<label>Data (paste from Excel, or type: one row per line, first row is the titles)<textarea id="gdata" placeholder="Year, Sales, Profit&#10;2023, 500, 80&#10;2024, 650, 120&#10;2025, 800, 150"></textarea></label>
+<div class="gopts"><label>Graph type <select id="gtype"><option value="bar">Bar</option><option value="line">Line</option><option value="pie">Pie</option><option value="doughnut">Doughnut</option></select></label><label>Names from <select id="glabel"></select></label><input id="gtitle" placeholder="Graph title (optional)" aria-label="Graph title"></div>
+<div class="gopts" id="gcols"></div>
+<div class="gplot"><canvas id="gcanvas"></canvas></div>
+<div id="gnote" role="status"></div>
+<button id="greplay">▶ Play animation again</button>
+<button class="go" id="gpng">⬇ Download picture</button>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
